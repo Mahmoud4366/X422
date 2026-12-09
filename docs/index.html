@@ -1,26 +1,221 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>X422 — 24/7 AI Hub</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0f19;color:#e2e8f0;padding:1.5rem}
-.c{max-width:860px;margin:0 auto 1rem;background:#131a2a;border:1px solid #23304d;border-radius:12px;padding:1.2rem}
-h1{margin:0 0 .4rem;font-size:1.5rem}.b{background:#14532d;color:#4ade80;padding:.2rem .6rem;border-radius:99px;font-size:.75rem}
-input,button{padding:.6rem .8rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font:inherit}
-button{background:#0284c7;border-color:#38bdf8;cursor:pointer;font-weight:600}
-pre{background:#080c15;padding:.9rem;border-radius:8px;overflow:auto;color:#bae6fd;font-size:.82rem}a{color:#38bdf8}</style>
-</head><body>
-<div class="c"><h1>X422 24/7 AI Hub <span class="b">ONLINE</span></h1><div id="m">Loading...</div></div>
-<div class="c"><h3>Verify Key / Password</h3>
-<input id="s" type="password" placeholder="API Key or Password" style="width:65%"> <button onclick="v()">Verify</button>
-<p id="o"></p></div>
-<div class="c"><h3>Live 24/7 JSON Endpoints</h3>
-<p><a href="./api/status.json">status.json</a> | <a href="./api/kv.json">kv.json</a> | <a href="./api/inbox.json">inbox.json</a> | <a href="./api/auth.json">auth.json</a></p>
-<pre id="j">Loading...</pre></div>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>X422-RAW-SERVER v2.0 — Developer Console</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <style>
+    :root { --bg:#070b14; --c:#0f172a; --b:#233354; --t:#e2e8f0; --m:#94a3b8; --a:#38bdf8; --g:#4ade80; --r:#f87171; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:var(--bg); color:var(--t); padding:1rem; line-height:1.5; }
+    .w { max-width:980px; margin:0 auto; display:grid; gap:.9rem; }
+    .card { background:var(--c); border:1px solid var(--b); border-radius:12px; padding:1rem 1.1rem; }
+    .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+    .row > * { flex:1 1 auto; }
+    .row > button, .row > .shrink { flex:0 0 auto; }
+    .pill { display:inline-block; padding:.2rem .6rem; border-radius:999px; font-size:.75rem; font-weight:700; border:1px solid var(--b); background:#162038; }
+    .ok { background:#14532d; border-color:#22c55e; color:var(--g); }
+    .err { background:#450a0a; border-color:#ef4444; color:var(--r); }
+    h1, h2 { margin:0 0 .5rem; font-size:1.1rem; }
+    p, label { margin:.35rem 0; font-size:.82rem; color:var(--m); display:block; }
+    input, textarea { width:100%; padding:.5rem .65rem; border-radius:8px; border:1px solid #334155; background:#070c18; color:var(--t); font:inherit; font-size:.82rem; }
+    textarea { min-height:56px; resize:vertical; }
+    button { padding:.5rem .85rem; border-radius:8px; border:1px solid var(--a); background:#0284c7; color:#fff; font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
+    button.sec { background:#1e293b; border-color:#475569; }
+    button.good { background:#15803d; border-color:var(--g); }
+    pre { background:#050912; border:1px solid #1e293b; border-radius:8px; padding:.75rem; overflow:auto; font-size:.78rem; color:#bae6fd; margin:.4rem 0 0; max-height:220px; }
+    a { color:var(--a); }
+  </style>
+</head>
+<body>
+<div class="w">
+  <div class="card row" style="justify-content:space-between">
+    <div class="row shrink">
+      <h1 style="margin:0">⚡ X422-RAW-SERVER v2.0</h1>
+      <span class="pill ok">ONLINE</span>
+      <span id="cfg-issue" class="pill">Signal Issue: #--</span>
+    </div>
+    <div class="row shrink">
+      <span id="p2p-pill" class="pill">P2P: IDLE</span>
+      <span id="ping-pill" class="pill">Ping: -- ms</span>
+      <span id="ice-pill" class="pill">ICE: --</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. Raw Endpoints</h2>
+    <p>
+      <a href="./x422.js">./x422.js (SDK)</a> |
+      <a href="./api/config.json">config.json</a> |
+      <a href="./api/auth.json">auth.json</a> |
+      <a href="./api/status.json">status.json</a> |
+      <a href="./api/kv.json">kv.json</a>
+    </p>
+    <h2>2. Integration Snippet (for any Messenger or Game)</h2>
+    <pre id="snippet">&lt;script src="https://mahmoud4366.github.io/X422/x422.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const client = new X422Client({ key: "X422-KEY-...", room: "ROOM-1", ghToken: "github_pat_..." });
+client.on("message", (data) =&gt; console.log("msg:", data));
+client.on("fast", (pkt) =&gt; console.log("60Hz:", pkt));
+await client.host(); // or client.join() — 1 request at startup, then 100% direct P2P!
+const { promise } = client.send({ text: "hello" }); // &amp; client.sendFast({ x: 10, y: 20 })
+&lt;/script&gt;</pre>
+  </div>
+
+  <div class="card">
+    <h2>3. Key Authenticator (<code>X422-KEY-&lt;32hex&gt;</code>)</h2>
+    <div class="row">
+      <input id="key-input" placeholder="X422-KEY-...">
+      <button id="btn-verify-key" type="button">Verify Key</button>
+    </div>
+    <p id="key-status">Enter your X422-KEY to verify against ./api/auth.json (&lt; 1 ms).</p>
+  </div>
+
+  <div class="card">
+    <h2>4. Raw P2P Server Test Console</h2>
+    <div class="row">
+      <div><label for="test-room">Room ID</label><input id="test-room" value="X422-RAW-1"></div>
+      <div><label for="gh-token">GitHub Token (optional; only for 1-req Auto Host/Join)</label><input id="gh-token" type="password" placeholder="github_pat_..."></div>
+    </div>
+    <div class="row" style="margin-top:.6rem">
+      <button id="btn-auto-host" type="button">Host (1-Req GitHub)</button>
+      <button id="btn-auto-join" class="good" type="button">Join (1-Req GitHub)</button>
+      <button id="btn-create-offer" class="sec" type="button">Create Offer (Zero-Token)</button>
+      <button id="btn-accept-offer" class="sec" type="button">Accept Offer → Answer</button>
+      <button id="btn-accept-answer" class="good" type="button">Accept Answer</button>
+    </div>
+    <div class="row" style="margin-top:.6rem">
+      <div><label for="offer-out">Offer Out (e:...)</label><textarea id="offer-out" readonly></textarea></div>
+      <div><label for="offer-in">Offer In (e:...)</label><textarea id="offer-in" placeholder="Paste e:... Offer here"></textarea></div>
+    </div>
+    <div class="row" style="margin-top:.4rem">
+      <div><label for="answer-out">Answer Out (e:...)</label><textarea id="answer-out" readonly></textarea></div>
+      <div><label for="answer-in">Answer In (e:...)</label><textarea id="answer-in" placeholder="Paste e:... Answer here"></textarea></div>
+    </div>
+    <div class="row" style="margin-top:.6rem">
+      <input id="raw-payload" value='{"hello":"raw-p2p"}'>
+      <button id="btn-send-reliable" type="button">send() [ACK]</button>
+      <button id="btn-send-fast" class="sec" type="button">sendFast() [UDP]</button>
+    </div>
+    <pre id="raw-events">Ready.</pre>
+  </div>
+</div>
+
+<script src="./x422.js"></script>
 <script>
-async function h(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function load(){const t=performance.now();const[s,k,i]=await Promise.all(["status","kv","inbox"].map(n=>fetch("./api/"+n+".json?t="+Date.now()).then(r=>r.json())));
-document.getElementById("m").textContent="Latency: "+(performance.now()-t).toFixed(1)+" ms | Runs: "+s.run_count+" | Updated: "+s.last_updated_utc;
-document.getElementById("j").textContent=JSON.stringify({status:s,kv:k,inbox:i},null,2)}
-async function v(){const x=document.getElementById("s").value.trim(),a=await(await fetch("./api/auth.json")).json(),g=await h(a.salt+":"+x);
-document.getElementById("o").innerHTML=g===a.api_key_sha256?"<b style=color:#4ade80>AUTHENTICATED (API Key)</b>":g===a.password_sha256?"<b style=color:#4ade80>AUTHENTICATED (Password)</b>":"<b style=color:#f87171>UNAUTHORIZED</b>"}
-load();
-</script></body></html>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const eventsEl = $('raw-events');
+  const log = (m) => {
+    eventsEl.textContent += '\n[' + new Date().toLocaleTimeString('en-GB', { hour12: false }) + '] ' + m;
+    eventsEl.scrollTop = eventsEl.scrollHeight;
+  };
+
+  let client = null;
+
+  fetch('./api/config.json').then((r) => r.json()).then((cfg) => {
+    $('cfg-issue').textContent = 'Signal Issue: #' + cfg.signal_issue;
+  }).catch(() => {});
+
+  function buildClient() {
+    if (client) client.close();
+    client = new X422Client({
+      key: $('key-input').value.trim(),
+      room: $('test-room').value.trim() || 'X422-RAW-1',
+      ghToken: $('gh-token').value.trim(),
+    });
+    client.on('state', (s) => {
+      const p = $('p2p-pill');
+      p.textContent = 'P2P: ' + String(s).toUpperCase();
+      p.className = 'pill ' + (s === 'connected' ? 'ok' : (s === 'failed' ? 'err' : ''));
+    });
+    client.on('open', () => {
+      $('p2p-pill').textContent = 'P2P: DIRECT P2P';
+      $('p2p-pill').className = 'pill ok';
+      log('OPEN: direct WebRTC P2P ready');
+    });
+    client.on('message', (data, meta) => log('MESSAGE (' + meta.id + '): ' + JSON.stringify(data)));
+    client.on('fast', (pkt) => log('FAST: ' + JSON.stringify(pkt)));
+    client.on('ack', (info) => log('ACK ' + info.id + ' in ' + info.rttMs + ' ms'));
+    client.on('ping', (p) => {
+      if (p.rttMs != null) $('ping-pill').textContent = 'Ping: ' + p.rttMs + ' ms';
+      if (p.icePath) $('ice-pill').textContent = 'ICE: ' + p.icePath;
+    });
+    client.on('log', (m) => log('SDK: ' + m));
+    return client;
+  }
+
+  $('btn-verify-key').addEventListener('click', async () => {
+    const tmp = new X422Client({ key: $('key-input').value.trim() });
+    try {
+      const r = await tmp.verifyKey();
+      $('key-status').innerHTML = '<span style="color:#4ade80;font-weight:700">AUTHORIZED (' + r.ms + ' ms)</span>';
+    } catch (e) {
+      $('key-status').innerHTML = '<span style="color:#f87171;font-weight:700">UNAUTHORIZED (' + e.message + ')</span>';
+    }
+  });
+
+  $('btn-auto-host').addEventListener('click', async () => {
+    try {
+      const res = await buildClient().host();
+      log('HOST READY: ' + JSON.stringify(res));
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+
+  $('btn-auto-join').addEventListener('click', async () => {
+    try {
+      const res = await buildClient().join();
+      log('JOIN READY: ' + JSON.stringify(res));
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+
+  $('btn-create-offer').addEventListener('click', async () => {
+    try {
+      const res = await buildClient().createOffer();
+      $('offer-out').value = res.token;
+      log('Offer created in ' + res.iceMs + ' ms');
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+
+  $('btn-accept-offer').addEventListener('click', async () => {
+    try {
+      const res = await buildClient().acceptOffer($('offer-in').value.trim());
+      $('answer-out').value = res.token;
+      log('Answer created in ' + res.iceMs + ' ms');
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+
+  $('btn-accept-answer').addEventListener('click', async () => {
+    try {
+      if (!client) throw new Error('Create Offer first');
+      await client.acceptAnswer($('answer-in').value.trim());
+      log('Answer accepted');
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+
+  $('btn-send-reliable').addEventListener('click', async () => {
+    try {
+      if (!client) throw new Error('Not connected');
+      let val = $('raw-payload').value;
+      try { val = JSON.parse(val); } catch {}
+      const { id, promise } = client.send(val);
+      log('Sent reliable ' + id);
+      const ack = await promise;
+      log('Confirmed ACK ' + ack.id + ': ' + ack.rttMs + ' ms');
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+
+  $('btn-send-fast').addEventListener('click', () => {
+    try {
+      if (!client) throw new Error('Not connected');
+      let val = $('raw-payload').value;
+      try { val = JSON.parse(val); } catch {}
+      const ok = client.sendFast(val);
+      log('Sent fast UDP packet: ok=' + ok);
+    } catch (e) { log('ERR: ' + e.message); }
+  });
+})();
+</script>
+</body>
+</html>

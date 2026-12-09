@@ -1,10 +1,8 @@
 {
-  "service": "X422-AI-Hub",
+  "service": "X422-RAW-SERVER",
   "status": "online",
-  "uptime_24_7": true,
-  "last_action": "heartbeat",
-  "last_auth": "internal:schedule",
-  "last_exec_ms": 0.63,
-  "last_updated_utc": "2026-12-09T08:59:52Z",
-  "run_count": 35
+  "mode": "1-req-signaling-then-direct-p2p",
+  "signal_issue": 1,
+  "build_ms": 1165.002,
+  "updated_utc": "2026-12-09T18:07:36Z"
 }

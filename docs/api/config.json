@@ -1,0 +1,22 @@
+{
+  "service": "X422-RAW-SERVER",
+  "version": "2.0",
+  "repo": "Mahmoud4366/X422",
+  "signal_issue": 1,
+  "protocol": "X422R1",
+  "ice_servers": [
+    {
+      "urls": "stun:stun.cloudflare.com:3478"
+    },
+    {
+      "urls": "stun:stun.l.google.com:19302"
+    }
+  ],
+  "endpoints": {
+    "sdk": "./x422.js",
+    "config": "./api/config.json",
+    "auth": "./api/auth.json",
+    "status": "./api/status.json",
+    "kv": "./api/kv.json"
+  }
+}
