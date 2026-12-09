@@ -1,206 +1,1483 @@
-name: X422 AI Hub
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>X422 Messenger Turbo — پیام‌رسان رمزنگاری‌شدهٔ مستقیم P2P</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1628;
+      --panel-2: #142038;
+      --border: #233354;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --green: #4ade80;
+      --green-bg: #14532d;
+      --amber: #fbbf24;
+      --amber-bg: #451a03;
+      --red: #f87171;
+      --red-bg: #450a0a;
+      --bubble-mine: #0c4a6e;
+      --bubble-peer: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, sans-serif;
+      background: radial-gradient(circle at top right, #0f1e3d 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 0.9rem;
+      line-height: 1.5;
+    }
+    .app { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.85rem; }
+    .card {
+      background: rgba(14, 22, 40, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.95rem 1.1rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 1.28rem; letter-spacing: -0.02em; }
+    .pills { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      direction: ltr;
+    }
+    .pill.ok { background: var(--green-bg); border-color: #22c55e; color: var(--green); }
+    .pill.warn { background: var(--amber-bg); border-color: #f59e0b; color: var(--amber); }
+    .pill.err { background: var(--red-bg); border-color: #ef4444; color: var(--red); }
 
-on:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/ai-hub.yml"
-  schedule:
-    - cron: "0 */6 * * *"
-  workflow_dispatch:
-    inputs:
-      action:
-        description: "ping | kv_set | kv_delete | send_msg | hash"
-        required: true
-        default: "ping"
-      api_key:
-        description: "X422 API Key"
-        required: false
-        default: ""
-      password:
-        description: "X422 Password"
-        required: false
-        default: ""
-      kv_key:
-        description: "Key name (for kv_set / kv_delete)"
-        required: false
-        default: ""
-      payload:
-        description: "Value / Message / Text"
-        required: false
-        default: ""
-      sender:
-        description: "Calling AI name"
-        required: false
-        default: "linux-ai"
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 390px) minmax(320px, 1fr);
+      gap: 0.9rem;
+      align-items: start;
+    }
+    @media (max-width: 840px) {
+      .layout { grid-template-columns: 1fr; }
+    }
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+    h2, h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .small { font-size: 0.78rem; }
+    .ltr { direction: ltr; text-align: left; }
 
-concurrency:
-  group: "x422-hub"
-  cancel-in-progress: false
+    label { display: block; font-size: 0.79rem; color: var(--muted); margin-bottom: 0.22rem; margin-top: 0.5rem; }
+    input, textarea {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #080f1d;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 62px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.76rem;
+      direction: ltr;
+    }
+    button, .file-label {
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent-2);
+      color: #fff;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      user-select: none;
+    }
+    button:hover, .file-label:hover { filter: brightness(1.1); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.sec, .file-label.sec { background: #1e293b; border-color: #475569; color: var(--text); }
+    button.good { background: #15803d; border-color: #4ade80; }
+    button.danger { background: #991b1b; border-color: #f87171; }
 
-jobs:
-  build-and-publish:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    .row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1 1 auto; }
+    .row > button, .row > .shrink, .row > .file-label { flex: 0 0 auto; }
 
-      - name: Run X422 Hub Engine
-        env:
-          HUB_ACTION: ${{ inputs.action || 'heartbeat' }}
-          HUB_API_KEY: ${{ inputs.api_key }}
-          HUB_PASSWORD: ${{ inputs.password }}
-          HUB_KV_KEY: ${{ inputs.kv_key }}
-          HUB_PAYLOAD: ${{ inputs.payload }}
-          HUB_SENDER: ${{ inputs.sender || 'linux-ai' }}
-        run: |
-          python3 - <<'PY'
-          import base64, hashlib, hmac, json, os, sys, time
-          from datetime import datetime, timezone
-          from pathlib import Path
+    .mode-switch { display: flex; gap: 0.4rem; margin: 0.65rem 0; }
+    .mode-btn {
+      flex: 1;
+      background: #0b1222;
+      border: 1px solid #334155;
+      color: var(--muted);
+      padding: 0.45rem 0.6rem;
+      font-size: 0.8rem;
+    }
+    .mode-btn.active { background: #1e3a5f; border-color: var(--accent); color: #fff; }
 
-          SALT = "9036cf235df5d11f3b676da9aca8619c"
-          KEY_HASH = "d0cbd9e76ef60d0b855941d3bba865a4fe6a6f931f0584e68c70af366311e7a1"
-          PWD_HASH = "e075aeb0a8af00597ad38c0308f3279be1bf35290fb520d13e6d8688b7c262f5"
+    .subbox {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.8rem;
+      margin-top: 0.5rem;
+    }
 
-          t0 = time.perf_counter_ns()
-          now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-          docs = Path("docs")
-          api = docs / "api"
-          api.mkdir(parents=True, exist_ok=True)
+    details { margin-top: 0.6rem; }
+    summary { cursor: pointer; color: var(--accent); font-size: 0.82rem; font-weight: 600; }
 
-          def load_j(p, d):
-              return json.loads(p.read_text("utf-8")) if p.exists() else d
+    .log-box {
+      margin-top: 0.45rem;
+      background: #050912;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-family: ui-monospace, monospace;
+      font-size: 0.74rem;
+      color: #93c5fd;
+      max-height: 150px;
+      overflow-y: auto;
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+    }
 
-          def save_j(p, data):
-              p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", "utf-8")
+    /* Chat Area */
+    .chat-card { display: flex; flex-direction: column; min-height: 540px; }
+    .chat-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .typing-bar {
+      min-height: 1.25rem;
+      font-size: 0.79rem;
+      color: var(--green);
+      padding: 0.25rem 0.1rem;
+    }
+    .chat-feed {
+      flex: 1 1 auto;
+      min-height: 330px;
+      max-height: 460px;
+      overflow-y: auto;
+      background: #060b16;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 0.65rem;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 0.55rem 0.8rem;
+      border-radius: 12px;
+      background: var(--bubble-peer);
+      border: 1px solid #334155;
+      align-self: flex-start;
+      word-break: break-word;
+    }
+    .msg.mine {
+      background: var(--bubble-mine);
+      border-color: #0284c7;
+      align-self: flex-end;
+    }
+    .msg.sys {
+      max-width: 100%;
+      align-self: center;
+      background: #0f172a;
+      border-color: #334155;
+      color: var(--muted);
+      font-size: 0.79rem;
+      text-align: center;
+      padding: 0.38rem 0.75rem;
+    }
+    .msg-sender { font-size: 0.73rem; font-weight: 700; color: var(--accent); margin-bottom: 0.15rem; }
+    .msg.mine .msg-sender { color: #7dd3fc; }
+    .msg-body { white-space: pre-wrap; font-size: 0.91rem; }
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.7rem;
+      font-size: 0.71rem;
+      color: var(--muted);
+      margin-top: 0.28rem;
+      direction: ltr;
+    }
+    .badge-ack { color: var(--green); font-weight: 700; }
+    .badge-queued { color: var(--amber); font-weight: 700; }
+    .msg img.preview {
+      max-width: 240px;
+      max-height: 220px;
+      border-radius: 8px;
+      display: block;
+      margin-top: 0.35rem;
+      border: 1px solid #334155;
+    }
+    .file-link {
+      display: inline-block;
+      margin-top: 0.35rem;
+      color: var(--accent);
+      font-size: 0.83rem;
+      text-decoration: underline;
+    }
+    .hidden { display: none !important; }
+    code { font-family: ui-monospace, monospace; background: #0f172a; padding: 0.1rem 0.3rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Header Telemetry -->
+  <header class="card topbar">
+    <div class="brand">
+      <h1>⚡ X422 Messenger Turbo</h1>
+      <span class="pill ok">AES-GCM 256</span>
+      <span id="p2p-state-pill" class="pill warn">P2P: DISCONNECTED</span>
+    </div>
+    <div class="pills">
+      <span id="p2p-rtt-pill" class="pill">Ping: -- ms</span>
+      <span id="p2p-jitter-pill" class="pill">Jitter: -- ms</span>
+      <span id="p2p-ice-pill" class="pill">ICE: --</span>
+    </div>
+  </header>
 
-          def ok_secret(val, expected):
-              if not val:
-                  return False
-              got = hashlib.sha256(f"{SALT}:{val}".encode()).hexdigest()
-              return hmac.compare_digest(got, expected)
+  <div class="layout">
+    <!-- Left Column: Room, Key & Signaling Controls -->
+    <aside class="card">
+      <div class="topbar">
+        <h2>اتاق، کلید رمز و اتصال</h2>
+        <button id="btn-disconnect" class="danger hidden" type="button">قطع</button>
+      </div>
 
-          event = os.environ.get("GITHUB_EVENT_NAME", "local")
-          action = (os.environ.get("HUB_ACTION") or "heartbeat").strip().lower()
-          k = (os.environ.get("HUB_API_KEY") or "").strip()
-          p = (os.environ.get("HUB_PASSWORD") or "").strip()
-          kv_key = (os.environ.get("HUB_KV_KEY") or "").strip()
-          payload = os.environ.get("HUB_PAYLOAD") or ""
-          sender = (os.environ.get("HUB_SENDER") or "linux-ai").strip()
+      <div class="row" style="margin-top:0.35rem">
+        <button id="btn-gen-room-key" class="good" type="button">🔑 ساخت اتاق و کلید امن</button>
+        <button id="btn-copy-room" class="sec" type="button">📋 کپی اطلاعات اتاق</button>
+      </div>
 
-          if event == "workflow_dispatch":
-              k_ok = ok_secret(k, KEY_HASH)
-              p_ok = ok_secret(p, PWD_HASH)
-              if not (k_ok or p_ok):
-                  print("ERROR: Unauthorized (invalid api_key or password)", file=sys.stderr)
-                  sys.exit(1)
-              auth = "api_key+password" if (k_ok and p_ok) else ("api_key" if k_ok else "password")
-          else:
-              auth = f"internal:{event}"
+      <label for="room-id">کد اتاق (Room ID)</label>
+      <input id="room-id" class="ltr" placeholder="X422-1234">
 
-          save_j(api / "auth.json", {
-              "algorithm": "sha256(salt + ':' + secret)",
-              "salt": SALT,
-              "api_key_sha256": KEY_HASH,
-              "password_sha256": PWD_HASH,
-          })
+      <label for="room-key">کلید رمزنگاری اتاق (Room Key — اختیاری ولی برای پنهان‌سازی سیگنال در گیت‌هاب توصیه‌شده)</label>
+      <input id="room-key" class="ltr" placeholder="با دکمه ساخت اتاق خودکار ساخته می‌شود">
 
-          kv = load_j(api / "kv.json", {"welcome": {"value": "X422 24/7 AI Hub Active", "updated_utc": now}})
-          inbox = load_j(api / "inbox.json", {"messages": [{"id": "msg-init", "from": "system", "text": "X422 Ready", "timestamp_utc": now}]})
-          out = {"action": action, "auth": auth, "timestamp_utc": now}
+      <label for="peer-nick">نام نمایشی شما</label>
+      <input id="peer-nick" value="User">
 
-          if action == "kv_set":
-              if not kv_key:
-                  print("ERROR: kv_key required", file=sys.stderr); sys.exit(1)
-              kv[kv_key] = {"value": payload, "updated_utc": now, "by": sender}
-          elif action == "kv_delete":
-              out["deleted"] = kv.pop(kv_key, None) is not None
-          elif action == "send_msg":
-              inbox.setdefault("messages", []).append({"id": f"msg-{int(time.time()*1000)}", "from": sender, "text": payload, "timestamp_utc": now})
-              inbox["messages"] = inbox["messages"][-100:]
-          elif action == "hash":
-              out["sha256"] = hashlib.sha256(payload.encode()).hexdigest()
-              out["base64"] = base64.b64encode(payload.encode()).decode()
-              save_j(api / "last_result.json", out)
-          elif action not in ("ping", "heartbeat"):
-              print(f"ERROR: unknown action {action}", file=sys.stderr); sys.exit(1)
+      <div class="mode-switch">
+        <button id="mode-gh-btn" class="mode-btn active" type="button">گیت‌هاب خودکار (~۱–۲ ثانیه)</button>
+        <button id="mode-manual-btn" class="mode-btn" type="button">لینک / کد بدون توکن</button>
+      </div>
 
-          save_j(api / "kv.json", kv)
-          save_j(api / "inbox.json", inbox)
+      <!-- Mode A: Automated GitHub Issues Signaling -->
+      <div id="panel-gh" class="subbox">
+        <label for="gh-repo" style="margin-top:0">مخزن گیت‌هاب (owner/repo)</label>
+        <input id="gh-repo" class="ltr" value="Mahmoud4366/X422">
 
-          ms = round((time.perf_counter_ns() - t0) / 1e6, 3)
-          st = load_j(api / "status.json", {})
-          st.update({
-              "service": "X422-AI-Hub",
-              "status": "online",
-              "uptime_24_7": True,
-              "last_action": action,
-              "last_auth": auth,
-              "last_exec_ms": ms,
-              "last_updated_utc": now,
-              "run_count": int(st.get("run_count", 0)) + 1,
-          })
-          save_j(api / "status.json", st)
+        <label for="gh-token">GitHub Token (فقط در مرورگر شما ذخیره می‌شود)</label>
+        <div class="row">
+          <input id="gh-token" class="ltr" type="password" placeholder="github_pat_...">
+          <button id="btn-clear-token" class="sec shrink" type="button">پاک</button>
+        </div>
 
-          (docs / "index.html").write_text("""<!doctype html>
-          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>X422 — 24/7 AI Hub</title>
-          <style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0f19;color:#e2e8f0;padding:1.5rem}
-          .c{max-width:860px;margin:0 auto 1rem;background:#131a2a;border:1px solid #23304d;border-radius:12px;padding:1.2rem}
-          h1{margin:0 0 .4rem;font-size:1.5rem}.b{background:#14532d;color:#4ade80;padding:.2rem .6rem;border-radius:99px;font-size:.75rem}
-          input,button{padding:.6rem .8rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font:inherit}
-          button{background:#0284c7;border-color:#38bdf8;cursor:pointer;font-weight:600}
-          pre{background:#080c15;padding:.9rem;border-radius:8px;overflow:auto;color:#bae6fd;font-size:.82rem}a{color:#38bdf8}</style>
-          </head><body>
-          <div class="c"><h1>X422 24/7 AI Hub <span class="b">ONLINE</span></h1><div id="m">Loading...</div></div>
-          <div class="c"><h3>Verify Key / Password</h3>
-          <input id="s" type="password" placeholder="API Key or Password" style="width:65%"> <button onclick="v()">Verify</button>
-          <p id="o"></p></div>
-          <div class="c"><h3>Live 24/7 JSON Endpoints</h3>
-          <p><a href="./api/status.json">status.json</a> | <a href="./api/kv.json">kv.json</a> | <a href="./api/inbox.json">inbox.json</a> | <a href="./api/auth.json">auth.json</a></p>
-          <pre id="j">Loading...</pre></div>
-          <script>
-          async function h(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-          async function load(){const t=performance.now();const[s,k,i]=await Promise.all(["status","kv","inbox"].map(n=>fetch("./api/"+n+".json?t="+Date.now()).then(r=>r.json())));
-          document.getElementById("m").textContent="Latency: "+(performance.now()-t).toFixed(1)+" ms | Runs: "+s.run_count+" | Updated: "+s.last_updated_utc;
-          document.getElementById("j").textContent=JSON.stringify({status:s,kv:k,inbox:i},null,2)}
-          async function v(){const x=document.getElementById("s").value.trim(),a=await(await fetch("./api/auth.json")).json(),g=await h(a.salt+":"+x);
-          document.getElementById("o").innerHTML=g===a.api_key_sha256?"<b style=color:#4ade80>AUTHENTICATED (API Key)</b>":g===a.password_sha256?"<b style=color:#4ade80>AUTHENTICATED (Password)</b>":"<b style=color:#f87171>UNAUTHORIZED</b>"}
-          load();
-          </script></body></html>
-          """, "utf-8")
-          print(json.dumps({"ok": True, "exec_ms": ms, **out}, indent=2))
-          PY
+        <label for="gh-issue">شماره Issue سیگنال (خالی = خودکار <code>X422-SIGNAL</code>)</label>
+        <input id="gh-issue" class="ltr" type="number" placeholder="Auto">
 
-      - name: Commit state
-        run: |
-          git config user.name "x422-ai-hub[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/
-          if ! git diff --cached --quiet; then
-            git commit -m "hub: ${{ inputs.action || github.event_name }} [skip ci]"
-            git push
-          fi
+        <div class="row" style="margin-top:0.65rem">
+          <button id="btn-gh-host" type="button">ساخت اتاق (Host)</button>
+          <button id="btn-gh-join" class="good" type="button">ورود به اتاق (Join)</button>
+        </div>
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
+        <details>
+          <summary>راهنمای ساخت سریع توکن در گیت‌هاب</summary>
+          <div class="muted small" style="margin-top:0.35rem">
+            GitHub Settings ← Developer settings ← Fine-grained tokens ← انتخاب فقط مخزن <code>X422</code> ← مجوز <b>Issues: Read and write</b>.
+          </div>
+        </details>
+      </div>
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
+      <!-- Mode B: Zero-Token Link / Code Signaling -->
+      <div id="panel-manual" class="subbox hidden">
+        <div class="row">
+          <button id="btn-manual-host" type="button">۱. ساخت لینک دعوت (Host)</button>
+          <button id="btn-copy-offer" class="sec shrink" type="button">کپی</button>
+        </div>
+        <label for="manual-offer-out">لینک دعوت خروجی (بفرستید برای نفر دوم)</label>
+        <textarea id="manual-offer-out" readonly placeholder="بعد از زدن ساخت لینک دعوت اینجا ظاهر می‌شود..."></textarea>
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+        <label for="manual-answer-in">کد پاسخ (Answer) را اینجا بگذارید و وصل شوید:</label>
+        <textarea id="manual-answer-in" placeholder="e:... یا z:..."></textarea>
+        <button id="btn-manual-connect" class="good" type="button" style="width:100%;margin-top:0.4rem">۳. اتصال نهایی (Connect)</button>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:0.75rem 0">
+
+        <label for="manual-offer-in" style="margin-top:0">لینک دعوت یا کد Offer دریافتی (مهمان):</label>
+        <textarea id="manual-offer-in" placeholder="https://.../#r=...&k=...&o=..."></textarea>
+        <div class="row" style="margin-top:0.4rem">
+          <button id="btn-manual-join" class="good" type="button">۲. ساخت کد پاسخ (Join)</button>
+          <button id="btn-copy-answer" class="sec shrink" type="button">کپی</button>
+        </div>
+        <label for="manual-answer-out">کد پاسخ خروجی (بفرستید برای میزبان)</label>
+        <textarea id="manual-answer-out" readonly placeholder="کد Answer اینجا ساخته می‌شود..."></textarea>
+      </div>
+
+      <!-- Optional TURN -->
+      <details>
+        <summary>تنظیمات TURN (اختیاری برای NAT بستهٔ موبایل)</summary>
+        <label for="turn-url">TURN URL</label>
+        <input id="turn-url" class="ltr" placeholder="turn:global.relay.metered.ca:80">
+        <div class="row" style="margin-top:0.35rem">
+          <input id="turn-user" class="ltr" placeholder="Username">
+          <input id="turn-pass" class="ltr" type="password" placeholder="Credential">
+        </div>
+      </details>
+
+      <!-- Collapsible Handshake Timing Log -->
+      <details open>
+        <summary>گزارش زمان‌بندی اتصال (Connection Log)</summary>
+        <div id="sig-log" class="log-box">Ready. Generate a Room & Key or open an invite link.</div>
+      </details>
+    </aside>
+
+    <!-- Right Column: Messenger -->
+    <main class="card chat-card">
+      <div class="chat-header">
+        <div>
+          <h2 style="margin:0">گفتگوی مستقیم P2P</h2>
+          <div id="chat-room-label" class="muted small ltr">Room: --</div>
+        </div>
+        <div class="row shrink">
+          <button id="btn-burst-test" class="sec" type="button" disabled>⚡ تست سرعت ۱۰ پیام</button>
+          <button id="btn-clear-history" class="sec" type="button">🗑 پاک‌کردن تاریخچه</button>
+        </div>
+      </div>
+
+      <div id="typing-indicator" class="typing-bar"></div>
+
+      <div id="chat-feed" class="chat-feed">
+        <div class="msg sys">اتصال برقرار نیست؛ پیام‌هایی که الان بفرستید در صف می‌مانند و به‌محض اتصال P2P خودکار ارسال می‌شوند.</div>
+      </div>
+
+      <form id="chat-form" class="row">
+        <label class="file-label sec shrink" title="ارسال فایل یا عکس (حداکثر ۱۰ مگابایت)">
+          📎 فایل
+          <input id="file-input" type="file" style="display:none">
+        </label>
+        <input id="chat-input" placeholder="پیام بنویسید و Enter بزنید..." autocomplete="off">
+        <button id="chat-send" type="submit">ارسال</button>
+      </form>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEFAULT_ICE_SERVERS = [
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' },
+  ];
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+  const CHUNK_BYTES = 16384;
+  const MAX_HISTORY = 200;
+
+  const $ = (id) => document.getElementById(id);
+  const sigLogEl = $('sig-log');
+  const chatFeedEl = $('chat-feed');
+  const typingEl = $('typing-indicator');
+
+  function logSig(text) {
+    const ts = new Date().toLocaleTimeString('en-GB', { hour12: false });
+    sigLogEl.textContent += `\n[${ts}] ${text}`;
+    sigLogEl.scrollTop = sigLogEl.scrollHeight;
+  }
+
+  // ---- Binary & Base64URL helpers ----
+  function toBase64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function fromBase64Url(str) {
+    const pad = (4 - (str.length % 4)) % 4;
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(pad);
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function runTransform(bytes, stream) {
+    const writeDone = (async () => {
+      const w = stream.writable.getWriter();
+      await w.write(bytes);
+      await w.close();
+    })();
+    const r = stream.readable.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { value, done } = await r.read();
+      if (done) break;
+      chunks.push(value);
+      total += value.byteLength;
+    }
+    await writeDone;
+    const merged = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) {
+      merged.set(c, off);
+      off += c.byteLength;
+    }
+    return merged;
+  }
+
+  async function deflateRaw(bytes) {
+    if (typeof CompressionStream !== 'undefined') {
+      try {
+        const out = await runTransform(bytes, new CompressionStream('deflate-raw'));
+        return { compressed: true, bytes: out };
+      } catch { /* fallback */ }
+    }
+    return { compressed: false, bytes };
+  }
+
+  async function inflateRaw(bytes) {
+    if (typeof DecompressionStream === 'undefined') {
+      throw new Error('DecompressionStream unavailable');
+    }
+    return runTransform(bytes, new DecompressionStream('deflate-raw'));
+  }
+
+  // ---- PBKDF2 + AES-GCM 256 Signal Encryption ----
+  async function deriveRoomAesKey(roomId, roomKey) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(`${roomId}:${roomKey}`),
+      'PBKDF2',
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: enc.encode(`x422-signal-v1:${roomId}`),
+        iterations: 100000,
+        hash: 'SHA-256',
+      },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function encryptPayload(payloadObj, roomId, roomKey) {
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(payloadObj));
+    const { compressed, bytes } = await deflateRaw(jsonBytes);
+
+    if (roomKey && roomKey.trim()) {
+      const key = await deriveRoomAesKey(roomId.trim(), roomKey.trim());
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const flagged = new Uint8Array(1 + bytes.length);
+      flagged[0] = compressed ? 1 : 0;
+      flagged.set(bytes, 1);
+
+      const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, flagged);
+      const cipherBytes = new Uint8Array(cipherBuf);
+      const packed = new Uint8Array(12 + cipherBytes.length);
+      packed.set(iv, 0);
+      packed.set(cipherBytes, 12);
+      return 'e:' + toBase64Url(packed);
+    }
+
+    return (compressed ? 'z:' : 'u:') + toBase64Url(bytes);
+  }
+
+  async function decryptPayload(rawToken, roomId, roomKey) {
+    const token = String(rawToken || '').trim();
+    if (token.startsWith('e:')) {
+      if (!roomKey || !roomKey.trim()) {
+        throw new Error('این سیگنال رمزنگاری شده است؛ کلید اتاق (Room Key) را وارد کنید.');
+      }
+      const packed = fromBase64Url(token.slice(2));
+      if (packed.length < 13) throw new Error('سیگنال رمزنگاری‌شده ناقص است.');
+      const iv = packed.subarray(0, 12);
+      const cipherBytes = packed.subarray(12);
+      const key = await deriveRoomAesKey(roomId.trim(), roomKey.trim());
+      let plainBuf;
+      try {
+        plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBytes);
+      } catch {
+        throw new Error('رمزگشایی ناموفق بود — کلید اتاق یا کد اتاق اشتباه است.');
+      }
+      const flagged = new Uint8Array(plainBuf);
+      const isCompressed = flagged[0] === 1;
+      const inner = flagged.subarray(1);
+      const jsonBytes = isCompressed ? await inflateRaw(inner) : inner;
+      return JSON.parse(new TextDecoder().decode(jsonBytes));
+    }
+    if (token.startsWith('z:')) {
+      const jsonBytes = await inflateRaw(fromBase64Url(token.slice(2)));
+      return JSON.parse(new TextDecoder().decode(jsonBytes));
+    }
+    if (token.startsWith('u:')) {
+      return JSON.parse(new TextDecoder().decode(fromBase64Url(token.slice(2))));
+    }
+    throw new Error('فرمت سیگنال نامعتبر است.');
+  }
+
+  function parseInviteInput(input) {
+    const s = String(input || '').trim();
+    if (!s) return { token: '', roomId: '', roomKey: '' };
+    const hashIdx = s.indexOf('#');
+    if (hashIdx !== -1) {
+      const params = new URLSearchParams(s.slice(hashIdx + 1));
+      const o = params.get('o') || '';
+      const r = params.get('r') || '';
+      const k = params.get('k') || '';
+      if (o || r || k) return { token: o, roomId: r, roomKey: k };
+    }
+    const m = s.match(/([ezu]:[A-Za-z0-9\-_]+)/);
+    return { token: m ? m[1] : s, roomId: '', roomKey: '' };
+  }
+
+  // ---- Room & Key Generator ----
+  function generateRoomAndKey() {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    const roomId = `X422-${num}`;
+    const rawKey = crypto.getRandomValues(new Uint8Array(16));
+    const roomKey = toBase64Url(rawKey);
+    return { roomId, roomKey };
+  }
+
+  function syncRoomLabel() {
+    const r = $('room-id').value.trim() || '--';
+    $('chat-room-label').textContent = `Room: ${r}`;
+  }
+
+  $('btn-gen-room-key').addEventListener('click', () => {
+    const { roomId, roomKey } = generateRoomAndKey();
+    $('room-id').value = roomId;
+    $('room-key').value = roomKey;
+    syncRoomLabel();
+    loadRoomHistory(roomId);
+    logSig(`Generated secure room ${roomId} with 128-bit key.`);
+  });
+
+  $('btn-copy-room').addEventListener('click', async () => {
+    const r = $('room-id').value.trim();
+    const k = $('room-key').value.trim();
+    if (!r) return;
+    const shareUrl = `${location.origin}${location.pathname}#r=${encodeURIComponent(r)}${k ? '&k=' + encodeURIComponent(k) : ''}`;
+    const txt = `Room: ${r}\nKey: ${k || '(none)'}\nLink: ${shareUrl}`;
+    try {
+      await navigator.clipboard.writeText(txt);
+      logSig(`Copied Room ID + Key for ${r}.`);
+    } catch {
+      logSig(`Room Info -> ${txt}`);
+    }
+  });
+
+  // ---- Mode Switch & Token Persistence ----
+  function setMode(mode) {
+    const isGh = mode === 'gh';
+    $('mode-gh-btn').classList.toggle('active', isGh);
+    $('mode-manual-btn').classList.toggle('active', !isGh);
+    $('panel-gh').classList.toggle('hidden', !isGh);
+    $('panel-manual').classList.toggle('hidden', isGh);
+  }
+  $('mode-gh-btn').addEventListener('click', () => setMode('gh'));
+  $('mode-manual-btn').addEventListener('click', () => setMode('manual'));
+
+  const savedTok = localStorage.getItem('x422_msg_token') || '';
+  if (savedTok) $('gh-token').value = savedTok;
+  $('gh-token').addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    if (v) localStorage.setItem('x422_msg_token', v);
+    else localStorage.removeItem('x422_msg_token');
+  });
+  $('btn-clear-token').addEventListener('click', () => {
+    $('gh-token').value = '';
+    localStorage.removeItem('x422_msg_token');
+  });
+
+  // Initialize room or parse URL hash `#r=...&k=...&o=...`
+  const initHash = parseInviteInput(location.hash);
+  if (initHash.roomId || initHash.roomKey || initHash.token) {
+    if (initHash.roomId) $('room-id').value = initHash.roomId;
+    if (initHash.roomKey) $('room-key').value = initHash.roomKey;
+    if (initHash.token) {
+      setMode('manual');
+      $('manual-offer-in').value = location.href;
+      logSig('Invite link detected in URL hash! Click «۲. ساخت کد پاسخ (Join)».');
+    } else if (initHash.roomId) {
+      logSig(`Loaded room ${initHash.roomId} from link.`);
+    }
+  }
+  if (!$('room-id').value.trim()) {
+    const { roomId, roomKey } = generateRoomAndKey();
+    $('room-id').value = roomId;
+    $('room-key').value = roomKey;
+  }
+  syncRoomLabel();
+  $('room-id').addEventListener('change', () => {
+    syncRoomLabel();
+    loadRoomHistory($('room-id').value.trim());
+  });
+
+  // ---- Local Room History (`localStorage`, max 200 messages) ----
+  function historyKey(roomId) {
+    return `x422_hist_${roomId}`;
+  }
+
+  function saveHistoryItem(roomId, item) {
+    if (!roomId || !item) return;
+    try {
+      const key = historyKey(roomId);
+      const list = JSON.parse(localStorage.getItem(key) || '[]');
+      list.push(item);
+      localStorage.setItem(key, JSON.stringify(list.slice(-MAX_HISTORY)));
+    } catch { /* ignore quota */ }
+  }
+
+  function clearHistoryDom() {
+    chatFeedEl.innerHTML = '';
+  }
+
+  function renderChatBubble({ id, from, text, mine = false, sys = false, ts = Date.now(), ackMs = null, queued = false, fileUrl = null, fileName = '', isImage = false }) {
+    const div = document.createElement('div');
+    div.className = 'msg' + (mine ? ' mine' : '') + (sys ? ' sys' : '');
+    if (id) div.dataset.msgId = id;
+
+    if (sys) {
+      div.textContent = text;
+    } else {
+      const senderEl = document.createElement('div');
+      senderEl.className = 'msg-sender';
+      senderEl.textContent = mine ? `${from} (شما)` : from;
+      div.appendChild(senderEl);
+
+      if (text) {
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'msg-body';
+        bodyEl.textContent = text;
+        div.appendChild(bodyEl);
+      }
+
+      if (fileUrl) {
+        if (isImage) {
+          const img = document.createElement('img');
+          img.className = 'preview';
+          img.src = fileUrl;
+          img.alt = fileName || 'image';
+          div.appendChild(img);
+        }
+        const a = document.createElement('a');
+        a.className = 'file-link';
+        a.href = fileUrl;
+        a.download = fileName || 'file';
+        a.textContent = `دانلود ${fileName || 'فایل'}`;
+        div.appendChild(a);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      const timeEl = document.createElement('span');
+      timeEl.textContent = new Date(ts).toLocaleTimeString('en-GB', { hour12: false });
+      const statusEl = document.createElement('span');
+      if (mine) {
+        if (queued) {
+          statusEl.className = 'badge-queued';
+          statusEl.textContent = '⏳ در صف ارسال';
+        } else if (ackMs != null) {
+          statusEl.className = 'badge-ack';
+          statusEl.textContent = `✓✓ ${ackMs} ms`;
+        } else {
+          statusEl.className = 'badge-ack';
+          statusEl.textContent = '✓ ارسال شد';
+        }
+      } else {
+        statusEl.textContent = 'دریافت‌شده';
+      }
+      meta.append(timeEl, statusEl);
+      div.appendChild(meta);
+    }
+
+    chatFeedEl.appendChild(div);
+    chatFeedEl.scrollTop = chatFeedEl.scrollHeight;
+    return div;
+  }
+
+  function loadRoomHistory(roomId) {
+    clearHistoryDom();
+    if (!roomId) return;
+    let list = [];
+    try {
+      list = JSON.parse(localStorage.getItem(historyKey(roomId)) || '[]');
+    } catch { list = []; }
+    if (!list.length) {
+      renderChatBubble({
+        sys: true,
+        text: 'اتصال برقرار نیست؛ پیام‌هایی که الان بفرستید در صف می‌مانند و به‌محض اتصال P2P خودکار ارسال می‌شوند.',
+      });
+      return;
+    }
+    for (const item of list) renderChatBubble(item);
+  }
+  loadRoomHistory($('room-id').value.trim());
+
+  $('btn-clear-history').addEventListener('click', () => {
+    const r = $('room-id').value.trim();
+    if (r) localStorage.removeItem(historyKey(r));
+    loadRoomHistory(r);
+  });
+
+  // ---- Smart Vanilla ICE ----
+  function getIceServers() {
+    const list = [...DEFAULT_ICE_SERVERS];
+    const url = $('turn-url').value.trim();
+    if (url) {
+      const entry = { urls: url };
+      const u = $('turn-user').value.trim();
+      const p = $('turn-pass').value.trim();
+      if (u) entry.username = u;
+      if (p) entry.credential = p;
+      list.push(entry);
+    }
+    return list;
+  }
+
+  function waitForIce(pc, maxWaitMs = 1200) {
+    if (pc.iceGatheringState === 'complete') {
+      return Promise.resolve({ reason: 'complete', ms: 0 });
+    }
+    const t0 = performance.now();
+    return new Promise((resolve) => {
+      let done = false;
+      let fastTimer = null;
+
+      const finish = (reason) => {
+        if (done) return;
+        done = true;
+        clearTimeout(hardTimer);
+        if (fastTimer) clearTimeout(fastTimer);
+        pc.removeEventListener('icegatheringstatechange', onState);
+        pc.removeEventListener('icecandidate', onCand);
+        resolve({ reason, ms: Math.round((performance.now() - t0) * 10) / 10 });
+      };
+
+      const onState = () => {
+        if (pc.iceGatheringState === 'complete') finish('complete');
+      };
+
+      const onCand = (ev) => {
+        if (!ev.candidate) { finish('null-candidate'); return; }
+        const s = ev.candidate.candidate || '';
+        const t = ev.candidate.type || '';
+        if ((t === 'srflx' || t === 'relay' || s.includes(' typ srflx ') || s.includes(' typ relay ')) && !fastTimer) {
+          const rem = Math.max(0, maxWaitMs - (performance.now() - t0));
+          fastTimer = setTimeout(() => finish('srflx-fast'), Math.min(350, rem));
+        }
+      };
+
+      const hardTimer = setTimeout(() => finish('max-wait-cap'), maxWaitMs);
+      pc.addEventListener('icegatheringstatechange', onState);
+      pc.addEventListener('icecandidate', onCand);
+    });
+  }
+
+  // ---- Optimized GitHub Issues Signaling ----
+  function ghHeaders(token, extra = {}) {
+    const h = { Accept: 'application/vnd.github+json', ...extra };
+    if (token && token.trim()) h.Authorization = `Bearer ${token.trim()}`;
+    return h;
+  }
+
+  async function resolveSignalIssue(repoSlug, token, explicitIssue) {
+    if (explicitIssue && Number(explicitIssue) > 0) return Number(explicitIssue);
+    const listRes = await fetch(`https://api.github.com/repos/${repoSlug}/issues?state=open&per_page=20`, {
+      headers: ghHeaders(token),
+      cache: 'no-store',
+    });
+    if (!listRes.ok) throw new Error(`GitHub issues list HTTP ${listRes.status}`);
+    const list = await listRes.json();
+    const found = list.find((i) => !i.pull_request && i.title === 'X422-SIGNAL');
+    if (found) return found.number;
+    if (!token) throw new Error('Issue با عنوان X422-SIGNAL پیدا نشد و برای ساخت آن توکن لازم است.');
+
+    const crRes = await fetch(`https://api.github.com/repos/${repoSlug}/issues`, {
+      method: 'POST',
+      headers: ghHeaders(token, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ title: 'X422-SIGNAL', body: 'X422 Messenger Turbo Encrypted Signaling Channel.' }),
+    });
+    if (!crRes.ok) throw new Error(`Create X422-SIGNAL failed (${crRes.status})`);
+    const created = await crRes.json();
+    return created.number;
+  }
+
+  async function postGhSignal(repoSlug, token, issueNum, roomId, type, encoded) {
+    const t0 = performance.now();
+    const res = await fetch(`https://api.github.com/repos/${repoSlug}/issues/${issueNum}/comments`, {
+      method: 'POST',
+      headers: ghHeaders(token, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ body: `X422M1:${roomId}:${type}:${encoded}` }),
+    });
+    const ms = Math.round((performance.now() - t0) * 10) / 10;
+    if (!res.ok) throw new Error(`GitHub POST comment HTTP ${res.status}`);
+    const data = await res.json();
+    return { ms, commentId: data.id };
+  }
+
+  async function pollGhSignal({ repoSlug, token, issueNum, roomId, expectedType, sinceIso, minCommentId = 0, abortSignal }) {
+    const prefix = `X422M1:${roomId}:${expectedType}:`;
+    const tStart = performance.now();
+    const deadline = Date.now() + 90000;
+    let etag = null;
+    let polls = 0;
+
+    while (Date.now() < deadline) {
+      if (abortSignal.aborted) throw new Error('Cancelled');
+      polls += 1;
+      const reqStart = performance.now();
+      const hdrs = etag ? { 'If-None-Match': etag } : {};
+      const url = `https://api.github.com/repos/${repoSlug}/issues/${issueNum}/comments?since=${encodeURIComponent(sinceIso)}&per_page=50`;
+      const res = await fetch(url, { headers: ghHeaders(token, hdrs), cache: 'no-store', signal: abortSignal });
+      const reqMs = Math.round((performance.now() - reqStart) * 10) / 10;
+      const nextEtag = res.headers.get('ETag');
+      if (nextEtag) etag = nextEtag;
+
+      if (res.status === 304) {
+        if (polls === 1 || polls % 5 === 0) logSig(`Poll #${polls}: 304 Not Modified (${reqMs} ms, 0 rate-limit)`);
+      } else if (res.ok) {
+        const comments = await res.json();
+        logSig(`Poll #${polls}: 200 OK (${reqMs} ms, ${comments.length} msgs)`);
+        const nowMs = Date.now();
+        for (let i = comments.length - 1; i >= 0; i--) {
+          const c = comments[i];
+          if (minCommentId && c.id <= minCommentId) continue;
+          const body = (c.body || '').trim();
+          if (!body.startsWith(prefix)) continue;
+          if (nowMs - new Date(c.created_at).getTime() > 10 * 60 * 1000) continue;
+          return {
+            encoded: body.slice(prefix.length).trim(),
+            polls,
+            elapsedMs: Math.round((performance.now() - tStart) * 10) / 10,
+          };
+        }
+      } else {
+        throw new Error(`Poll HTTP ${res.status}`);
+      }
+
+      const interval = (performance.now() - tStart) < 10000 ? 350 : 900;
+      await new Promise((r) => setTimeout(r, interval));
+    }
+    throw new Error('Timed out waiting for peer signal.');
+  }
+
+  // ---- WebRTC Peer State ----
+  let pc = null;
+  let chatCh = null;
+  let pingCh = null;
+  let activeAbort = null;
+  let pingTimer = null;
+  let statsTimer = null;
+  let lastRtt = null;
+  let jitter = 0;
+
+  const pendingAcks = new Map();
+  const outboxQueue = [];
+  const incomingFiles = new Map();
+  let burstState = null;
+
+  function setP2PStatus(state, cls = 'warn') {
+    const pill = $('p2p-state-pill');
+    pill.textContent = `P2P: ${state}`;
+    pill.className = `pill ${cls}`;
+    $('btn-disconnect').classList.toggle('hidden', !pc);
+    $('btn-burst-test').disabled = !(chatCh && chatCh.readyState === 'open');
+  }
+
+  function cleanupPeer() {
+    if (activeAbort) { activeAbort.abort(); activeAbort = null; }
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
+    try { chatCh?.close(); } catch {}
+    try { pingCh?.close(); } catch {}
+    try { pc?.close(); } catch {}
+    pc = null;
+    chatCh = null;
+    pingCh = null;
+    typingEl.textContent = '';
+    setP2PStatus('DISCONNECTED', 'warn');
+  }
+
+  $('btn-disconnect').addEventListener('click', () => {
+    cleanupPeer();
+    logSig('Disconnected.');
+  });
+
+  function sendJsonSafe(ch, obj) {
+    if (ch && ch.readyState === 'open') {
+      ch.send(JSON.stringify(obj));
+      return true;
+    }
+    return false;
+  }
+
+  function updateMsgBadge(id, text, isQueued = false) {
+    const badge = chatFeedEl.querySelector(`[data-msg-id="${CSS.escape(id)}"] .badge-queued, [data-msg-id="${CSS.escape(id)}"] .badge-ack`);
+    if (badge) {
+      badge.className = isQueued ? 'badge-queued' : 'badge-ack';
+      badge.textContent = text;
+    }
+  }
+
+  function flushOutbox() {
+    if (!chatCh || chatCh.readyState !== 'open') return;
+    while (outboxQueue.length > 0) {
+      const item = outboxQueue.shift();
+      item.sentPerf = performance.now();
+      pendingAcks.set(item.id, item.sentPerf);
+      sendJsonSafe(chatCh, item);
+      updateMsgBadge(item.id, '✓ ارسال شد', false);
+    }
+  }
+
+  let remoteTypingTimer = null;
+  function handleChatMessage(ev) {
+    let pkt;
+    try { pkt = JSON.parse(ev.data); } catch { return; }
+
+    if (pkt.kind === 'msg') {
+      sendJsonSafe(chatCh, { kind: 'ack', id: pkt.id, sentPerf: pkt.sentPerf });
+      typingEl.textContent = '';
+      const entry = { id: pkt.id, from: pkt.from || 'Peer', text: pkt.text, mine: false, ts: pkt.ts || Date.now() };
+      renderChatBubble(entry);
+      saveHistoryItem($('room-id').value.trim(), entry);
+    } else if (pkt.kind === 'ack') {
+      const start = pendingAcks.get(pkt.id) ?? pkt.sentPerf;
+      if (typeof start === 'number') {
+        const rtt = Math.max(0.1, Math.round((performance.now() - start) * 10) / 10);
+        pendingAcks.delete(pkt.id);
+        updateMsgBadge(pkt.id, `✓✓ ${rtt} ms`, false);
+      }
+    } else if (pkt.kind === 'typing') {
+      if (pkt.active) {
+        typingEl.textContent = `${pkt.from || 'طرف مقابل'} در حال نوشتن است...`;
+        clearTimeout(remoteTypingTimer);
+        remoteTypingTimer = setTimeout(() => { typingEl.textContent = ''; }, 2500);
+      } else {
+        typingEl.textContent = '';
+      }
+    } else if (pkt.kind === 'burst') {
+      sendJsonSafe(chatCh, { kind: 'burst-ack', seq: pkt.seq, t: pkt.t });
+    } else if (pkt.kind === 'burst-ack') {
+      if (burstState) {
+        const rtt = Math.max(0.1, Math.round((performance.now() - pkt.t) * 10) / 10);
+        burstState.rtts.push(rtt);
+        if (burstState.rtts.length >= burstState.total) {
+          finishBurstTest();
+        }
+      }
+    } else if (pkt.kind === 'file-start') {
+      incomingFiles.set(pkt.fileId, {
+        name: pkt.name,
+        mime: pkt.mime || 'application/octet-stream',
+        from: pkt.from || 'Peer',
+        totalChunks: pkt.totalChunks,
+        chunks: new Array(pkt.totalChunks),
+      });
+    } else if (pkt.kind === 'file-chunk') {
+      const f = incomingFiles.get(pkt.fileId);
+      if (f) f.chunks[pkt.index] = base64ToBytes(pkt.b64);
+    } else if (pkt.kind === 'file-end') {
+      const f = incomingFiles.get(pkt.fileId);
+      incomingFiles.delete(pkt.fileId);
+      if (!f || f.chunks.some((c) => !c)) return;
+      {
+        const blob = new Blob(f.chunks, { type: f.mime });
+        const url = URL.createObjectURL(blob);
+        renderChatBubble({
+          id: pkt.fileId,
+          from: f.from,
+          text: `فایل دریافتی (${Math.round(blob.size / 1024)} KB):`,
+          mine: false,
+          fileUrl: url,
+          fileName: f.name,
+          isImage: f.mime.startsWith('image/'),
+        });
+        sendJsonSafe(chatCh, { kind: 'file-ack', fileId: pkt.fileId, sentPerf: pkt.sentPerf });
+      }
+    } else if (pkt.kind === 'file-ack') {
+      const start = pendingAcks.get(pkt.fileId) ?? pkt.sentPerf;
+      if (typeof start === 'number') {
+        const rtt = Math.max(0.1, Math.round((performance.now() - start) * 10) / 10);
+        pendingAcks.delete(pkt.fileId);
+        updateMsgBadge(pkt.fileId, `✓✓ ${rtt} ms`, false);
+      }
+    }
+  }
+
+  function startTelemetry() {
+    if (pingTimer) return;
+    const sendPing = () => sendJsonSafe(pingCh, { kind: 'ping', t: performance.now() });
+    sendPing();
+    pingTimer = setInterval(sendPing, 1000);
+    statsTimer = setInterval(async () => {
+      if (!pc) return;
+      try {
+        const stats = await pc.getStats();
+        const locals = new Map();
+        const remotes = new Map();
+        let active = null;
+        stats.forEach((r) => {
+          if (r.type === 'local-candidate') locals.set(r.id, r);
+          if (r.type === 'remote-candidate') remotes.set(r.id, r);
+          if (r.type === 'transport' && r.selectedCandidatePairId) active = stats.get(r.selectedCandidatePairId);
+        });
+        if (!active) {
+          stats.forEach((r) => {
+            if (r.type === 'candidate-pair' && (r.nominated || r.state === 'succeeded')) active = r;
+          });
+        }
+        if (active) {
+          const lt = locals.get(active.localCandidateId)?.candidateType || '?';
+          const rt = remotes.get(active.remoteCandidateId)?.candidateType || '?';
+          $('p2p-ice-pill').textContent = `ICE: ${lt === rt ? lt : `${lt}↔${rt}`}`;
+        }
+      } catch {}
+    }, 1000);
+  }
+
+  function bindChatChannel(ch) {
+    chatCh = ch;
+    ch.bufferedAmountLowThreshold = 65536;
+    ch.onopen = () => {
+      logSig('DataChannel [chat] OPEN!');
+      setP2PStatus('DIRECT P2P', 'ok');
+      renderChatBubble({
+        sys: true,
+        text: '✅ اتصال مستقیم P2P برقرار شد — پیام‌ها اکنون بدون سرور وسط ارسال می‌شوند.',
+      });
+      flushOutbox();
+      startTelemetry();
+    };
+    ch.onclose = () => {
+      logSig('DataChannel [chat] closed.');
+      setP2PStatus('DISCONNECTED', 'warn');
+    };
+    ch.onmessage = handleChatMessage;
+  }
+
+  function bindPingChannel(ch) {
+    pingCh = ch;
+    ch.onopen = () => {
+      logSig('DataChannel [ping] OPEN!');
+      startTelemetry();
+    };
+    ch.onmessage = (ev) => {
+      let pkt;
+      try { pkt = JSON.parse(ev.data); } catch { return; }
+      if (pkt.kind === 'ping') {
+        sendJsonSafe(pingCh, { kind: 'pong', t: pkt.t });
+      } else if (pkt.kind === 'pong') {
+        const rtt = Math.max(0.1, Math.round((performance.now() - pkt.t) * 10) / 10);
+        if (lastRtt !== null) {
+          jitter = Math.round((jitter * 0.7 + Math.abs(rtt - lastRtt) * 0.3) * 10) / 10;
+        }
+        lastRtt = rtt;
+        $('p2p-rtt-pill').textContent = `Ping: ${rtt} ms`;
+        $('p2p-jitter-pill').textContent = `Jitter: ${jitter} ms`;
+      }
+    };
+  }
+
+  function initPeer(role) {
+    cleanupPeer();
+    activeAbort = new AbortController();
+    pc = new RTCPeerConnection({ iceServers: getIceServers(), iceCandidatePoolSize: 4 });
+    setP2PStatus('SIGNALING', 'warn');
+
+    pc.onconnectionstatechange = () => {
+      const st = pc.connectionState;
+      logSig(`WebRTC state: ${st}`);
+      if (st === 'connected') setP2PStatus('DIRECT P2P', 'ok');
+      else if (st === 'failed' || st === 'closed') setP2PStatus(st.toUpperCase(), 'err');
+    };
+
+    pc.ondatachannel = (ev) => {
+      if (ev.channel.label === 'chat') bindChatChannel(ev.channel);
+      else if (ev.channel.label === 'ping') bindPingChannel(ev.channel);
+    };
+
+    if (role === 'host') {
+      bindChatChannel(pc.createDataChannel('chat', { ordered: true }));
+      bindPingChannel(pc.createDataChannel('ping', { ordered: false, maxRetransmits: 0 }));
+    }
+    return pc;
+  }
+
+  // ---- Mode A Handlers (GitHub ~1-2s Signaling) ----
+  $('btn-gh-host').addEventListener('click', async () => {
+    const roomId = $('room-id').value.trim();
+    const roomKey = $('room-key').value.trim();
+    const repoSlug = $('gh-repo').value.trim();
+    const token = $('gh-token').value.trim();
+    const explicitIssue = $('gh-issue').value.trim();
+
+    if (!roomId || !token) {
+      logSig('ERROR: کد اتاق و GitHub Token برای حالت خودکار لازم است.');
+      return;
+    }
+
+    try {
+      const peerConn = initPeer('host');
+      const t0 = performance.now();
+      const offer = await peerConn.createOffer();
+      await peerConn.setLocalDescription(offer);
+      const ice = await waitForIce(peerConn, 1200);
+      logSig(`ICE gathered: ${ice.ms} ms (${ice.reason})`);
+
+      const encryptedOffer = await encryptPayload(
+        { v: 1, r: roomId, t: 'offer', sdp: peerConn.localDescription.sdp, ts: Date.now() },
+        roomId,
+        roomKey
+      );
+      const issueNum = await resolveSignalIssue(repoSlug, token, explicitIssue);
+      $('gh-issue').value = issueNum;
+
+      const sinceIso = new Date(Date.now() - 120 * 1000).toISOString();
+      const post = await postGhSignal(repoSlug, token, issueNum, roomId, 'offer', encryptedOffer);
+      logSig(`GitHub Write (Offer): ${post.ms} ms (Issue #${issueNum}). Waiting for guest Answer...`);
+
+      const ansRes = await pollGhSignal({
+        repoSlug,
+        token,
+        issueNum,
+        roomId,
+        expectedType: 'answer',
+        sinceIso,
+        minCommentId: post.commentId,
+        abortSignal: activeAbort.signal,
+      });
+      const ansPayload = await decryptPayload(ansRes.encoded, roomId, roomKey);
+      await peerConn.setRemoteDescription({ type: 'answer', sdp: ansPayload.sdp });
+      logSig(`Poll (Answer): ${ansRes.elapsedMs} ms (${ansRes.polls} polls) | Handshake Total: ${Math.round((performance.now() - t0) * 10) / 10} ms`);
+    } catch (err) {
+      logSig(`Host Error: ${err.message}`);
+    }
+  });
+
+  $('btn-gh-join').addEventListener('click', async () => {
+    const roomId = $('room-id').value.trim();
+    const roomKey = $('room-key').value.trim();
+    const repoSlug = $('gh-repo').value.trim();
+    const token = $('gh-token').value.trim();
+    const explicitIssue = $('gh-issue').value.trim();
+
+    if (!roomId || !token) {
+      logSig('ERROR: کد اتاق و GitHub Token لازم است.');
+      return;
+    }
+
+    try {
+      const peerConn = initPeer('join');
+      const t0 = performance.now();
+      const issueNum = await resolveSignalIssue(repoSlug, token, explicitIssue);
+      $('gh-issue').value = issueNum;
+
+      const sinceIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const offerRes = await pollGhSignal({
+        repoSlug,
+        token,
+        issueNum,
+        roomId,
+        expectedType: 'offer',
+        sinceIso,
+        abortSignal: activeAbort.signal,
+      });
+      const offerPayload = await decryptPayload(offerRes.encoded, roomId, roomKey);
+      await peerConn.setRemoteDescription({ type: 'offer', sdp: offerPayload.sdp });
+
+      const answer = await peerConn.createAnswer();
+      await peerConn.setLocalDescription(answer);
+      const ice = await waitForIce(peerConn, 1200);
+      logSig(`Poll (Offer): ${offerRes.elapsedMs} ms | ICE: ${ice.ms} ms`);
+
+      const encryptedAnswer = await encryptPayload(
+        { v: 1, r: roomId, t: 'answer', sdp: peerConn.localDescription.sdp, ts: Date.now() },
+        roomId,
+        roomKey
+      );
+      const post = await postGhSignal(repoSlug, token, issueNum, roomId, 'answer', encryptedAnswer);
+      logSig(`GitHub Write (Answer): ${post.ms} ms | Total Joiner: ${Math.round((performance.now() - t0) * 10) / 10} ms`);
+    } catch (err) {
+      logSig(`Join Error: ${err.message}`);
+    }
+  });
+
+  // ---- Mode B Handlers (Zero-Token Link / Code) ----
+  $('btn-manual-host').addEventListener('click', async () => {
+    const roomId = $('room-id').value.trim() || 'X422-ROOM';
+    const roomKey = $('room-key').value.trim();
+    try {
+      const peerConn = initPeer('host');
+      const offer = await peerConn.createOffer();
+      await peerConn.setLocalDescription(offer);
+      const ice = await waitForIce(peerConn, 1200);
+      const token = await encryptPayload(
+        { v: 1, r: roomId, t: 'offer', sdp: peerConn.localDescription.sdp, ts: Date.now() },
+        roomId,
+        roomKey
+      );
+      const keyParam = roomKey ? `&k=${encodeURIComponent(roomKey)}` : '';
+      const inviteUrl = `${location.origin}${location.pathname}#r=${encodeURIComponent(roomId)}${keyParam}&o=${token}`;
+      $('manual-offer-out').value = inviteUrl;
+      logSig(`Offer ready in ${ice.ms} ms (${ice.reason}, ${token.length} chars).`);
+    } catch (err) {
+      logSig(`Manual Host Error: ${err.message}`);
+    }
+  });
+
+  $('btn-copy-offer').addEventListener('click', async () => {
+    const v = $('manual-offer-out').value.trim();
+    if (v) try { await navigator.clipboard.writeText(v); logSig('Copied invite link.'); } catch {}
+  });
+
+  $('btn-manual-join').addEventListener('click', async () => {
+    const raw = $('manual-offer-in').value.trim();
+    if (!raw) { logSig('ERROR: لینک دعوت یا کد Offer را وارد کنید.'); return; }
+    const initialRoomId = $('room-id').value.trim();
+    const parsed = parseInviteInput(raw);
+    if (parsed.roomId) { $('room-id').value = parsed.roomId; syncRoomLabel(); }
+    if (parsed.roomKey) $('room-key').value = parsed.roomKey;
+
+    const roomId = $('room-id').value.trim() || 'X422-ROOM';
+    const roomKey = $('room-key').value.trim();
+    try {
+      const offerPayload = await decryptPayload(parsed.token, roomId, roomKey);
+      const actualRoomId = offerPayload.r || roomId;
+      $('room-id').value = actualRoomId;
+      syncRoomLabel();
+      if (actualRoomId !== initialRoomId) {
+        loadRoomHistory(actualRoomId);
+      }
+
+      const peerConn = initPeer('join');
+      await peerConn.setRemoteDescription({ type: 'offer', sdp: offerPayload.sdp });
+      const answer = await peerConn.createAnswer();
+      await peerConn.setLocalDescription(answer);
+      const ice = await waitForIce(peerConn, 1200);
+      const ansToken = await encryptPayload(
+        { v: 1, r: actualRoomId, t: 'answer', sdp: peerConn.localDescription.sdp, ts: Date.now() },
+        actualRoomId,
+        roomKey
+      );
+      $('manual-answer-out').value = ansToken;
+      logSig(`Answer ready in ${ice.ms} ms. Send Answer code back to Host!`);
+    } catch (err) {
+      logSig(`Manual Join Error: ${err.message}`);
+    }
+  });
+
+  $('btn-copy-answer').addEventListener('click', async () => {
+    const v = $('manual-answer-out').value.trim();
+    if (v) try { await navigator.clipboard.writeText(v); logSig('Copied Answer code.'); } catch {}
+  });
+
+  $('btn-manual-connect').addEventListener('click', async () => {
+    const raw = $('manual-answer-in').value.trim();
+    if (!pc || !raw) { logSig('ERROR: ابتدا لینک دعوت بسازید و Answer را وارد کنید.'); return; }
+    const parsed = parseInviteInput(raw);
+    const roomId = $('room-id').value.trim();
+    const roomKey = $('room-key').value.trim();
+    try {
+      const ansPayload = await decryptPayload(parsed.token, roomId, roomKey);
+      await pc.setRemoteDescription({ type: 'answer', sdp: ansPayload.sdp });
+      logSig('Accepted Answer — establishing direct P2P...');
+    } catch (err) {
+      logSig(`Connect Error: ${err.message}`);
+    }
+  });
+
+  // ---- Typing Indicator & Chat Submit ----
+  let lastTypingSent = 0;
+  let localTypingStopTimer = null;
+
+  $('chat-input').addEventListener('input', () => {
+    if (!chatCh || chatCh.readyState !== 'open') return;
+    const nick = $('peer-nick').value.trim() || 'User';
+    const now = performance.now();
+    if (now - lastTypingSent > 900) {
+      sendJsonSafe(chatCh, { kind: 'typing', from: nick, active: true });
+      lastTypingSent = now;
+    }
+    clearTimeout(localTypingStopTimer);
+    localTypingStopTimer = setTimeout(() => {
+      sendJsonSafe(chatCh, { kind: 'typing', from: nick, active: false });
+    }, 1800);
+  });
+
+  $('chat-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('chat-input').value.trim();
+    if (!text) return;
+
+    const roomId = $('room-id').value.trim();
+    const nick = $('peer-nick').value.trim() || 'User';
+    const id = `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const ts = Date.now();
+    const isOpen = chatCh && chatCh.readyState === 'open';
+
+    const msgObj = { kind: 'msg', id, text, from: nick, ts, sentPerf: performance.now() };
+    const uiEntry = { id, from: nick, text, mine: true, ts, queued: !isOpen };
+
+    renderChatBubble(uiEntry);
+    saveHistoryItem(roomId, { id, from: nick, text, mine: true, ts });
+    $('chat-input').value = '';
+
+    if (isOpen) {
+      pendingAcks.set(id, msgObj.sentPerf);
+      sendJsonSafe(chatCh, msgObj);
+      sendJsonSafe(chatCh, { kind: 'typing', from: nick, active: false });
+    } else {
+      outboxQueue.push(msgObj);
+    }
+  });
+
+  // ---- Chunked File / Image Transfer (max 10 MB, 16 KB chunks) ----
+  $('file-input').addEventListener('change', async (ev) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      renderChatBubble({ sys: true, text: 'حداکثر حجم فایل ۱۰ مگابایت است.' });
+      return;
+    }
+    if (!chatCh || chatCh.readyState !== 'open') {
+      renderChatBubble({ sys: true, text: 'برای ارسال فایل ابتدا باید اتصال P2P برقرار باشد.' });
+      return;
+    }
+
+    const fileId = `f-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const nick = $('peer-nick').value.trim() || 'User';
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const totalChunks = Math.max(1, Math.ceil(buf.length / CHUNK_BYTES));
+    const localUrl = URL.createObjectURL(file);
+
+    renderChatBubble({
+      id: fileId,
+      from: nick,
+      text: `ارسال فایل (${Math.round(file.size / 1024)} KB):`,
+      mine: true,
+      fileUrl: localUrl,
+      fileName: file.name,
+      isImage: (file.type || '').startsWith('image/'),
+    });
+
+    sendJsonSafe(chatCh, {
+      kind: 'file-start',
+      fileId,
+      name: file.name,
+      mime: file.type || 'application/octet-stream',
+      size: file.size,
+      totalChunks,
+      from: nick,
+      sentAt: Date.now(),
+    });
+
+    for (let i = 0; i < totalChunks; i++) {
+      while (chatCh.bufferedAmount > 262144) {
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      const slice = buf.subarray(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES);
+      sendJsonSafe(chatCh, { kind: 'file-chunk', fileId, index: i, b64: bytesToBase64(slice) });
+    }
+
+    const sentPerf = performance.now();
+    pendingAcks.set(fileId, sentPerf);
+    sendJsonSafe(chatCh, { kind: 'file-end', fileId, sentPerf });
+  });
+
+  // ---- 10-Message Burst Speed Test ----
+  function finishBurstTest() {
+    if (!burstState) return;
+    clearTimeout(burstState.timer);
+    const rtts = burstState.rtts;
+    burstState = null;
+    if (!rtts.length) {
+      renderChatBubble({ sys: true, text: 'تست سرعت ناموفق بود (پاسخی از طرف مقابل دریافت نشد).' });
+      return;
+    }
+    const min = Math.min(...rtts).toFixed(1);
+    const max = Math.max(...rtts).toFixed(1);
+    const avg = (rtts.reduce((a, b) => a + b, 0) / rtts.length).toFixed(1);
+    renderChatBubble({
+      sys: true,
+      text: `⚡ تست سرعت ${rtts.length}/10 پیام P2P — Min: ${min} ms | Avg: ${avg} ms | Max: ${max} ms`,
+    });
+  }
+
+  $('btn-burst-test').addEventListener('click', () => {
+    if (!chatCh || chatCh.readyState !== 'open') return;
+    burstState = {
+      total: 10,
+      rtts: [],
+      timer: setTimeout(finishBurstTest, 5000),
+    };
+    for (let i = 1; i <= 10; i++) {
+      sendJsonSafe(chatCh, { kind: 'burst', seq: i, t: performance.now() });
+    }
+  });
+})();
+</script>
+</body>
+</html>
