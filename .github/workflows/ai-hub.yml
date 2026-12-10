@@ -5,6 +5,8 @@ on:
     branches: ["main"]
     paths:
       - ".github/workflows/ai-hub.yml"
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       action:
@@ -1089,6 +1091,50 @@ jobs:
           import textwrap
           (docs / "x422.js").write_text(textwrap.dedent(x422_sdk), "utf-8")
           (docs / "index.html").write_text(textwrap.dedent(raw_console), "utf-8")
+
+
+          users_file = api / "users.json"
+          msgs_file = api / "messages.json"
+          users_db = load_j(users_file, {"users": {}})
+          msgs_db = load_j(msgs_file, {"messages": []})
+          try:
+              with urllib.request.urlopen("https://ntfy.sh/x422_dir_v1_all/json?poll=1&since=all", timeout=10) as r:
+                  for line in r.read().decode("utf-8", "ignore").splitlines():
+                      try:
+                          ev = json.loads(line)
+                          u = json.loads(ev["message"]) if isinstance(ev.get("message"), str) else ev.get("message")
+                          if isinstance(u, dict) and u.get("id"):
+                              uid = str(u["id"]).strip().lower().lstrip("@")
+                              users_db["users"][uid] = {
+                                  "id": uid,
+                                  "firstName": u.get("firstName", f"@{uid}"),
+                                  "lastName": u.get("lastName", ""),
+                                  "bio": u.get("bio", ""),
+                                  "updatedAt": u.get("updatedAt", 0),
+                              }
+                      except Exception:
+                          pass
+          except Exception:
+              pass
+          try:
+              seen_m = {(m.get("from"), m.get("to"), m.get("id")) for m in msgs_db["messages"]}
+              with urllib.request.urlopen("https://ntfy.sh/x422_msg_archive_v1/json?poll=1&since=all", timeout=10) as r:
+                  for line in r.read().decode("utf-8", "ignore").splitlines():
+                      try:
+                          ev = json.loads(line)
+                          m = json.loads(ev["message"]) if isinstance(ev.get("message"), str) else ev.get("message")
+                          if isinstance(m, dict) and m.get("id") and m.get("from") and m.get("to"):
+                              key = (m.get("from"), m.get("to"), m.get("id"))
+                              if key not in seen_m:
+                                  seen_m.add(key)
+                                  msgs_db["messages"].append(m)
+                      except Exception:
+                          pass
+              msgs_db["messages"] = msgs_db["messages"][-1000:]
+          except Exception:
+              pass
+          save_j(users_file, users_db)
+          save_j(msgs_file, msgs_db)
 
           ms = round((time.perf_counter_ns() - t0) / 1e6, 3)
           save_j(api / "status.json", {
